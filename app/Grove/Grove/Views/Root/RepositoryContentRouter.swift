@@ -42,9 +42,7 @@ struct RepositoryContentRouter: View {
                                  set: { if $0 == nil { session.pullRequestsVM.cancelCreatePullRequest() } })) { creation in
                 CreatePullRequestSheet(viewModel: creation) { session.pullRequestsVM.cancelCreatePullRequest() }
             }
-            .sheet(item: Binding(get: { session.ciVM.dispatch }, set: { if $0 == nil { session.ciVM.cancelDispatch() } })) { dispatch in
-                DispatchWorkflowSheet(viewModel: dispatch) { session.ciVM.cancelDispatch() }
-            }
+            .gitCIDispatchSheet(session.ciVM)
             // Stacks load after the tab opens, and a stack can vanish under it, so selection follows the shown stack.
             .onChange(of: session.stackVM.stack?.id) { _, id in
                 guard let id, RepositoryTab(item: session.sidebarVM.selection ?? .workingCopy) == .stack else { return }
@@ -108,8 +106,7 @@ struct RepositoryContentRouter: View {
                 }
 
         case .ci:
-            CIView()
-                .environment(session.ciVM)
+            CIView(viewModel: session.ciVM)
                 .task(id: "ci-initial") {
                     await session.refreshOnEntry(.ci)
                     await session.ciVM.pollWhileVisible()

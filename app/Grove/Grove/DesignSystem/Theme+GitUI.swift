@@ -13,5 +13,6 @@ extension Theme {
         pillSelected: pillSelected, pillSelectedText: pillSelectedText,
         success: success, warning: warning, danger: danger, info: info, renamed: renamed, lanes: lanePalette,
         syntax: GitUIStyle.Syntax(keyword: syntaxKeyword, string: syntaxString, comment: syntaxComment,
-                                  number: syntaxNumber, type: syntaxType))
+                                  number: syntaxNumber, type: syntaxType),
+        ansiMagenta: ansiMagenta, ansiCyan: ansiCyan)
 }

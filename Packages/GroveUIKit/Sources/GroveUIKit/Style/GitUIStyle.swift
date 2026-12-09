@@ -40,6 +40,9 @@ public nonisolated struct GitUIStyle: Equatable, Sendable {
     public var renamed: Color
     public var lanes: [Color]
     public var syntax: Syntax
+    /// Terminal magenta and cyan in CI logs; the other terminal colours come from the tokens above.
+    public var ansiMagenta: Color
+    public var ansiCyan: Color
     /// The host's text zoom; every font and text-bound metric multiplies by it.
     public var fontScale: CGFloat
     /// Whether clickable things show the pointing hand.
@@ -48,7 +51,7 @@ public nonisolated struct GitUIStyle: Equatable, Sendable {
     public init(background: Color, surface: Color, surfaceRaised: Color, border: Color, textPrimary: Color,
                 textSecondary: Color, accent: Color, pillSelected: Color, pillSelectedText: Color, success: Color,
                 warning: Color, danger: Color, info: Color, renamed: Color, lanes: [Color], syntax: Syntax,
-                fontScale: CGFloat = 1, showsPointingHand: Bool = false) {
+                ansiMagenta: Color? = nil, ansiCyan: Color? = nil, fontScale: CGFloat = 1, showsPointingHand: Bool = false) {
         self.background = background
         self.surface = surface
         self.surfaceRaised = surfaceRaised
@@ -65,6 +68,8 @@ public nonisolated struct GitUIStyle: Equatable, Sendable {
         self.renamed = renamed
         self.lanes = lanes
         self.syntax = syntax
+        self.ansiMagenta = ansiMagenta ?? renamed
+        self.ansiCyan = ansiCyan ?? syntax.type
         self.fontScale = fontScale
         self.showsPointingHand = showsPointingHand
     }
@@ -92,6 +97,7 @@ public nonisolated struct GitUIStyle: Equatable, Sendable {
     var addedWordFill: Color { success.opacity(0.3) }
     var deletedWordFill: Color { danger.opacity(0.3) }
     var hunkHeaderFill: Color { info.opacity(0.08) }
+    var searchMatchFill: Color { warning.opacity(0.35) }
 
     func font(_ size: CGFloat, _ weight: Font.Weight = .regular, _ design: Font.Design = .default) -> Font {
         .system(size: size * fontScale, weight: weight, design: design)
@@ -99,6 +105,8 @@ public nonisolated struct GitUIStyle: Equatable, Sendable {
 
     var monoCaption: Font { font(12, .regular, .monospaced) }
     var sectionLabel: Font { font(12, .semibold) }
+    var rowTitle: Font { font(13, .medium) }
+    var monoBody: Font { font(12, .regular, .monospaced) }
 }
 
 enum GitMetrics {

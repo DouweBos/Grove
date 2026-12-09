@@ -65,7 +65,7 @@ Besides the per-tab view models, apps get `RefActionsViewModel` (checkout, renam
 
 ## GroveUIKit
 
-GroveUIKit is Grove's git UI as a second product of the same package, macOS only, so another app can show the same views over GroveKit: the working copy with its commit composer and conflict resolver, the diff, history with commit detail, compare, file history and the rebase planner, blame, the refs sidebar, stashes, reflog, branches review, every git dialog, the shared primitives (cards, panel headers, banners, empty states, badges) and the pill bar that switches between the views. Grove renders from it too, so both apps get the same fixes.
+GroveUIKit is Grove's git UI as a second product of the same package, macOS only, so another app can show the same views over GroveKit: the working copy with its commit composer and conflict resolver, the diff, history with commit detail, compare, file history and the rebase planner, blame, the refs sidebar, stashes, reflog, branches review, the Actions tab (workflow runs, jobs, logs, artifacts and Run Workflow), every git dialog, the shared primitives (cards, panel headers, banners, empty states, badges) and the pill bar that switches between the views. Grove renders from it too, so both apps get the same fixes.
 
 ```swift
 .target(name: "MyApp", dependencies: [
@@ -79,7 +79,7 @@ The app brings the look and what it can do:
 - `GitUIStyle` carries the app's colours and text zoom (`.gitUIStyle(_:)`); spacing and radii are the kit's.
 - `GitFeatures` says what the repository supports (`.gitFeatures(_:)`); every button, menu, drag and key checks it, and what can't run is off with the reason.
 - Mutations go through `GitCommandPerforming`, so an app can run them its own way (Argus runs them on its host); the default runs them on the repository.
-- What only the app can do comes in through hosts and slots (`GitUIHost`, `GitWorkingCopyHost`, `GitHistoryHost`, `GitBlameHost`, `GitRefsHost`), where a nil closure leaves the item out.
+- What only the app can do comes in through hosts and slots (`GitUIHost`, `GitWorkingCopyHost`, `GitHistoryHost`, `GitBlameHost`, `GitRefsHost`, `GitCIHost`), where a nil closure leaves the item out.
 - The app keeps its window, toolbar and routing: `GitPillTabBar` only reports which tab was picked.
 
 ## Architecture
@@ -103,7 +103,7 @@ Grove/
 │   ├── History/     # Commit list, detail, branch comparison
 │   ├── WorkingCopy/ # Staging area, diff viewer
 │   ├── PullRequests/# PR list and detail
-│   ├── CI/          # Actions tab: workflow runs, jobs, logs, artifacts
+│   ├── CI/          # Grove's wrapper around GroveUIKit's Actions tab
 │   ├── Sidebar/     # In-repository navigation sidebar
 │   ├── Toolbar/     # Repository toolbar and status bar
 │   ├── Settings/    # Preferences window tabs (@AppStorage-backed)
@@ -115,7 +115,7 @@ Grove/
 ### Key Patterns
 
 - **GroveKit**: the engine, git models and headless ViewModels live in `Packages/GroveKit` (see above).
-- **GroveUIKit**: the git views live in `Packages/GroveUIKit` (see above); the folders here hold Grove's window, toolbar, router and the views only Grove has (stacks, pull requests, Actions, settings).
+- **GroveUIKit**: the git views live in `Packages/GroveUIKit` (see above); the folders here hold Grove's window, toolbar, router and the views only Grove has (stacks, pull requests, settings).
 - **Protocol-driven**: Views and ViewModels depend on `GitRepositoryProtocol`, never on the concrete `GitRepository`. This enables `MockGitRepository` for previews and tests.
 - **Observable ViewModels**: All ViewModels are `@MainActor @Observable` classes, injected into the view hierarchy via `.environment()`.
 - **RepositorySession**: A single `@Observable` object per repository window that owns all ViewModels, the file watcher, auto-fetcher, and undo manager. Keeps the view layer thin.

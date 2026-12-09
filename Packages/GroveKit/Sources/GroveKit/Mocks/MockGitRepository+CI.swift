@@ -11,26 +11,28 @@ public struct MockCIState {
     public var error: HostingError?
     public var queries: [CIRunQuery] = []
     /// Jobs per run id; runs without an entry get `MockData.ciJobs(for:)`.
-    var jobs: [Int: [CIJob]] = [:]
+    public var jobs: [Int: [CIJob]] = [:]
     public var jobRequests: [Int] = []
-    var runRequests: [Int] = []
+    public var runRequests: [Int] = []
     /// Log text per job id; jobs without an entry get `MockData.ciLog(for:)`.
-    var logs: [Int: String] = [:]
+    public var logs: [Int: String] = [:]
     public var logRequests: [Int] = []
     /// Annotations per job id; jobs without an entry get `MockData.ciAnnotations(for:)`.
-    var annotations: [Int: [CIAnnotation]] = [:]
+    public var annotations: [Int: [CIAnnotation]] = [:]
     public var annotationRequests: [Int] = []
-    var artifactRequests: [Int] = []
+    public var artifactRequests: [Int] = []
     /// Artifact ids and where each was saved.
-    var downloads: [(id: Int, destination: URL)] = []
+    public var downloads: [(id: Int, destination: URL)] = []
     /// Writes in order, e.g. `"rerun 145"`, `"rerun-failed 145"`, `"cancel 148"`.
     public var operations: [String] = []
     public var workflowFiles = MockData.ciWorkflowFiles
     public var workflowFileRequests: [String] = []
-    var dispatches: [CIDispatch] = []
+    public var dispatches: [CIDispatch] = []
     public var branchStatusRequests = 0
     /// Run and job ids whose jobs or log read doesn't answer until they're removed, to test slow reads.
     public var held: Set<Int> = []
+
+    public init() {}
 }
 
 extension MockGitRepository {
