@@ -300,6 +300,38 @@ struct ConsumerTests {
         #expect(width(iconsOnly: true) < width(iconsOnly: false))
     }
 
+    @Test func anAppCanShowItsActionsTabItsWay() async {
+        let repository = MockGitRepository()
+        let watcher = CIRunWatcher(notifier: SilentNotifier(), sleep: { _ in throw CancellationError() })
+        let viewModel = CIViewModel(repository: repository, watcher: watcher)
+        viewModel.notifiesOnDispatch = true
+        viewModel.onNotifyOnDispatchChange = { _ in }
+        viewModel.onShowCI = {}
+        var wraps = false
+        var host = GitCIHost()
+        host.chooseArtifactDestination = { artifact in URL(fileURLWithPath: "/tmp/\(artifact.name).zip") }
+        host.revealFile = { _ in }
+        host.openURL = { _ in }
+        host.diffOptions = GitDiffOptions(wrapsLines: Binding(get: { wraps }, set: { wraps = $0 }))
+        host.unavailable = { failure, _, retry in AnyView(Button("Retry \(String(describing: failure))", action: retry)) }
+        await viewModel.refresh()
+        viewModel.beginDispatch()
+        let dispatch = viewModel.dispatch
+        #expect(dispatch?.canNotify == true && dispatch?.notifiesWhenFinished == true)
+        for view in [AnyView(GitCIView(viewModel: viewModel, host: host, presentsDispatch: false).gitCIDispatchSheet(viewModel)),
+                     AnyView(GitCIRunRow(run: MockData.ciRuns[0], isWatched: true)),
+                     AnyView(GitCIStatusIcon(status: .inProgress))] {
+            _ = NSHostingController(rootView: view.frame(width: 1000, height: 600)).sizeThatFits(in: NSSize(width: 1000, height: 600))
+        }
+        viewModel.cancelDispatch()
+    }
+
     private struct Item: Identifiable { let id: String }
+}
+
+@MainActor
+private final class SilentNotifier: CIRunNotifying {
+    func requestAuthorization() async {}
+    func notify(_ run: CIRun, repositoryPath: String) {}
 }
 #endif

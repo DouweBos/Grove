@@ -7,6 +7,13 @@ import AppKit
 import GroveKit
 import UserNotifications
 
+extension CIRunWatcher {
+    /// App-wide, so a watched run is still announced after its tab, window or session is gone.
+    static let shared = CIRunWatcher(notifier: SystemCIRunNotifier())
+    /// Whether Run Workflow starts with "Notify me" on, remembered between runs.
+    static let notifyOnDispatchKey = "CINotifyWhenDispatchedRunFinishes"
+}
+
 final class SystemCIRunNotifier: NSObject, CIRunNotifying, UNUserNotificationCenterDelegate {
 
     private static let pathKey = "repositoryPath"
@@ -55,6 +62,7 @@ final class SystemCIRunNotifier: NSObject, CIRunNotifying, UNUserNotificationCen
         guard let path = info[Self.pathKey] as? String, let runID = info[Self.runKey] as? Int else { return }
         await MainActor.run {
             NSApp.activate()
+            RepositoryURLRouter.openHandler?(path)
             CIRunWatcher.shared.reveal(runID: runID, in: path)
         }
     }

@@ -7,34 +7,6 @@ import GroveKit
 import GroveUIKit
 import SwiftUI
 
-/// Why a host-backed list couldn't load, so the view can offer the right fix.
-enum HostLoadFailure: Equatable {
-    case notSignedIn(HostingServiceKind)
-    /// A REST service with no account for this host in Preferences > Accounts.
-    case noAccount(HostingServiceKind, host: String)
-    case noHostedRemote
-    /// Grove knows the service but doesn't offer this feature on it yet.
-    case unsupportedHost(HostingServiceKind)
-    /// The token works but isn't allowed to do this (HTTP 403).
-    case forbidden(String)
-    case other(String)
-
-    init(_ error: Error) {
-        if let hosting = error as? HostingError {
-            switch hosting {
-            case .notSignedIn(let kind): self = .notSignedIn(kind)
-            case .noAccount(let kind, let host): self = .noAccount(kind, host: host)
-            case .noHostedRemote: self = .noHostedRemote
-            case .ciUnsupported(let kind): self = .unsupportedHost(kind)
-            case .http(status: 403, let message): self = .forbidden(message)
-            case .unsupported, .http: self = .other(hosting.localizedDescription)
-            }
-            return
-        }
-        self = .other(error.localizedDescription)
-    }
-}
-
 /// What a host-backed tab shows, for the wording of its unavailable state.
 enum HostFeature {
     case pullRequests, ci

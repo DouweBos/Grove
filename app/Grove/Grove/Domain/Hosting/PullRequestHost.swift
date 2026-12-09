@@ -168,8 +168,7 @@ enum HostedRemoteResolver {
 
     /// The first remote Grove recognizes, origin first.
     static func location(of remotes: [RemoteInfo]) -> (remote: String, location: RemoteLocation)? {
-        let ordered = remotes.filter { $0.name == "origin" } + remotes.filter { $0.name != "origin" }
-        return ordered.lazy.compactMap { remote in RemoteLocation.parse(remote.url).map { (remote.name, $0) } }.first
+        RemoteLocation.hosted(in: remotes)
     }
 
     /// A client signed in with the account that serves `location`.

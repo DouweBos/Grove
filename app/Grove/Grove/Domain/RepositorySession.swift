@@ -83,7 +83,7 @@ final class RepositorySession {
         self.branchesReviewVM = BranchesReviewViewModel(repository: repository, refs: refs)
         self.stackVM          = StackViewModel(repository: repository, refs: refs)
         self.pullRequestsVM   = PullRequestsViewModel(repository: repository, refs: refs)
-        self.ciVM             = CIViewModel(repository: repository, refs: refs)
+        self.ciVM             = CIViewModel(repository: repository, refs: refs, watcher: .shared)
         let gitFlowVM = GitFlowViewModel(repository: repository, refs: refs)
         let svnVM = SVNViewModel(repository: repository)
         self.gitFlowVM        = gitFlowVM
@@ -129,7 +129,9 @@ final class RepositorySession {
         repositorySettingsVM.onRepositoryChanged = refresh
         pullRequestsVM.onShowPullRequests = { [weak self] in self?.sidebarVM.select(.pullRequests) }
         ciVM.onShowCI = { [weak self] in self?.sidebarVM.select(.ci) }
-        ciVM.watcher.setRevealHandler(for: ciVM.repositoryPath) { [weak self] runID in
+        ciVM.notifiesOnDispatch = UserDefaults.standard.bool(forKey: CIRunWatcher.notifyOnDispatchKey)
+        ciVM.onNotifyOnDispatchChange = { UserDefaults.standard.set($0, forKey: CIRunWatcher.notifyOnDispatchKey) }
+        CIRunWatcher.shared.setRevealHandler(for: ciVM.repositoryPath) { [weak self] runID in
             self?.sidebarVM.select(.ci)
             Task { await self?.ciVM.reveal(runID: runID) }
         }

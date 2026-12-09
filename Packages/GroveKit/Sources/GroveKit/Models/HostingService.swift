@@ -59,6 +59,12 @@ public nonisolated struct RemoteLocation: Hashable, Sendable {
 
     public var fullName: String { "\(owner)/\(name)" }
 
+    /// The remote host features talk to: the first one with a recognized host, origin first.
+    public static func hosted(in remotes: [RemoteInfo]) -> (remote: String, location: RemoteLocation)? {
+        let ordered = remotes.filter { $0.name == "origin" } + remotes.filter { $0.name != "origin" }
+        return ordered.lazy.compactMap { remote in parse(remote.url).map { (remote.name, $0) } }.first
+    }
+
     /// Parses https, ssh and scp-style remote URLs; nil for local paths and unknown hosts.
     public static func parse(_ url: String) -> RemoteLocation? {
         guard let (host, path) = split(url) else { return nil }
