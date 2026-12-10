@@ -73,8 +73,10 @@ struct DiffGeometry {
 
     /// The document's least width.
     func contentWidth(columns: Int) -> CGFloat {
-        guard layout == .inline, !wraps else { return 0 }
-        return ceil(textX + CGFloat(columns) * metrics.characterWidth + GitMetrics.Spacing.xl)
+        guard !wraps else { return 0 }
+        let line = textX + CGFloat(columns) * metrics.characterWidth + GitMetrics.Spacing.xl
+        // Split: both halves scroll their code under pinned gutters, so only the overflow of a half adds width.
+        return ceil(layout == .inline ? line : viewport + max(0, line - half))
     }
 
     /// Unwrapped lines draw a little past the screen so a drag of the pane doesn't redraw every row each step.

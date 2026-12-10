@@ -71,6 +71,17 @@ public struct GitDiffPane<Leading: View, Accessory: View>: View {
         }
     }
 
+    /// Too narrow for two readable halves: split shows unified until there's room, and the choice is kept.
+    private var splitFits: Bool { width >= 640 * style.fontScale }
+
+    /// What the diff shows: the app's options, unified where split doesn't fit.
+    private var shownOptions: GitDiffOptions {
+        guard !splitFits, options.layout.wrappedValue == .split else { return options }
+        var shown = options
+        shown.layout = .constant(.inline)
+        return shown
+    }
+
     /// The counts and the side's badge give way before the controls do.
     private var isCompact: Bool { width < 520 * style.fontScale }
 
@@ -95,11 +106,11 @@ public struct GitDiffPane<Leading: View, Accessory: View>: View {
             if showsImage {
                 EmptyView()
             } else if isNarrow {
-                DiffOptionsMenu(options: options, ignoresWhitespace: ignoresWhitespace)
+                DiffOptionsMenu(options: options, ignoresWhitespace: ignoresWhitespace, splitFits: splitFits)
             } else {
                 if let ignoresWhitespace { IgnoreWhitespaceToggle(isOn: ignoresWhitespace) }
                 GitWrapLinesToggle(isOn: options.wrapsLines)
-                GitDiffLayoutPicker(layout: options.layout)
+                GitDiffLayoutPicker(layout: options.layout, splitFits: splitFits)
             }
         }
     }
@@ -128,7 +139,7 @@ public struct GitDiffPane<Leading: View, Accessory: View>: View {
         if showsImage, let images, let shownPath {
             GitImageDiffView(images, path: shownPath, oldPath: diff?.oldPath, mode: options.imageMode)
         } else if let diff {
-            GitDiffView(diff: diff, options: options, staging: staging, annotations: annotations)
+            GitDiffView(diff: diff, options: shownOptions, staging: staging, annotations: annotations)
         } else if isLoading {
             ProgressView().controlSize(.small)
         } else if shownPath == nil {

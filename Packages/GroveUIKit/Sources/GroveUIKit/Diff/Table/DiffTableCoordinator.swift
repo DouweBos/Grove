@@ -235,7 +235,7 @@ final class DiffTableCoordinator: NSObject {
     func fitColumn() {
         guard let diff, let column = table?.tableColumns.first else { return }
         var columns = 0
-        if geometry.layout == .inline && !geometry.wraps {
+        if !geometry.wraps {
             if widestColumns == nil { widestColumns = DiffRowBuilder.widestLine(in: diff) }
             columns = widestColumns ?? 0
         }

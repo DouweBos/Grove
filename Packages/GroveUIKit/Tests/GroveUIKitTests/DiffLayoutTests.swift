@@ -37,6 +37,19 @@ struct DiffLayoutTests {
         #expect(try probe.table.frame.width <= 500)
     }
 
+    @Test func splitLinesWiderThanAHalfScrollSideways() throws {
+        let probe = DiffTableProbe(size: NSSize(width: 500, height: 600))
+        defer { probe.close() }
+        let diff = DiffFixture.diff(["-+", "-+"]) { index in "line \(index) " + String(repeating: "word ", count: 60) }
+        probe.show(diff, layout: .split)
+        let table = try probe.table
+        #expect(table.frame.width > 1000, "the longest half scrolls sideways")
+        probe.show(DiffFixture.diff(["-+"]), layout: .split)
+        #expect(table.frame.width <= 500, "short lines need no scrolling")
+        probe.show(diff, layout: .split, wraps: true)
+        #expect(table.frame.width <= 500, "wrapped lines never scroll")
+    }
+
     @Test func aNarrowerPaneRewraps() throws {
         let probe = DiffTableProbe(size: NSSize(width: 900, height: 600))
         defer { probe.close() }

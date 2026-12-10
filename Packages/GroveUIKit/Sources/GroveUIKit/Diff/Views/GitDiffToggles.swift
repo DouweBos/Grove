@@ -27,21 +27,27 @@ public struct GitWrapLinesToggle: View {
 public struct GitDiffLayoutPicker: View {
     @Environment(\.gitStyle) private var style
     private let layout: Binding<GitDiffLayout>
+    private let splitFits: Bool
 
-    public init(layout: Binding<GitDiffLayout>) {
+    /// - Parameter splitFits: False where the pane shows unified for want of room; split stays picked but can't be chosen.
+    public init(layout: Binding<GitDiffLayout>, splitFits: Bool = true) {
         self.layout = layout
+        self.splitFits = splitFits
     }
 
     public var body: some View {
         HStack(spacing: GitMetrics.Spacing.xs) {
             ForEach(GitDiffLayout.allCases) { option in
-                DiffIconButton(symbol: option.symbol, label: option.title, help: option.title,
-                               isOn: option == layout.wrappedValue) {
+                let shown = splitFits ? layout.wrappedValue : .inline
+                let blocked = option == .split && !splitFits
+                DiffIconButton(symbol: option.symbol, label: option.title,
+                               help: blocked ? "Split needs a wider pane" : option.title, isOn: option == shown) {
                     if option != layout.wrappedValue { layout.wrappedValue = option }
                 }
+                .disabled(blocked)
                 .padding(.horizontal, 2)
                 // Tint alone doesn't show the pick where the accent is the text's grey.
-                .background(option == layout.wrappedValue ? style.subtleFill : .clear,
+                .background(option == shown ? style.subtleFill : .clear,
                             in: RoundedRectangle(cornerRadius: GitMetrics.Radius.tile, style: .continuous))
             }
         }
@@ -64,13 +70,16 @@ struct DiffOptionsMenu: View {
     @Environment(\.gitStyle) private var style
     let options: GitDiffOptions
     let ignoresWhitespace: Binding<Bool>?
+    var splitFits = true
 
     var body: some View {
         Menu {
-            Picker("Layout", selection: options.layout) {
-                ForEach(GitDiffLayout.allCases) { Text($0.title).tag($0) }
+            if splitFits {
+                Picker("Layout", selection: options.layout) {
+                    ForEach(GitDiffLayout.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.inline)
             }
-            .pickerStyle(.inline)
             Toggle("Wrap Lines", isOn: options.wrapsLines)
             if let ignoresWhitespace { Toggle("Ignore Whitespace", isOn: ignoresWhitespace) }
         } label: {
