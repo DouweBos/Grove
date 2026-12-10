@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1
+
+- Split diffs scroll sideways when a line is wider than its half, and a pane too narrow for two halves shows the diff unified until it's wider again.
+
 ## 0.11.0
 
 - Cancelling a clone the moment it starts stops it, also when the Mac is busy.
