@@ -82,26 +82,33 @@ private struct CIWorkflowFileLines: View {
     let lines: [String]
 
     var body: some View {
-        ScrollView([.vertical, .horizontal]) {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                    HStack(alignment: .firstTextBaseline, spacing: GitMetrics.Spacing.md) {
-                        Text(verbatim: "\(index + 1)")
-                            .foregroundStyle(style.textSecondary.opacity(0.7))
-                            .frame(width: 36, alignment: .trailing)
-                        Text(verbatim: line.isEmpty ? " " : line)
-                            .foregroundStyle(style.textPrimary)
-                            .fixedSize()
-                    }
-                    .padding(.vertical, 1)
-                }
+        // A two-axis scroll view centres content smaller than itself; filling it from the top-left keeps a short file at the top.
+        GeometryReader { geo in
+            ScrollView([.vertical, .horizontal]) {
+                lineStack
+                    .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .topLeading)
             }
-            .font(style.monoBody)
-            .textSelection(.enabled)
-            .padding(.vertical, GitMetrics.Spacing.sm)
-            .padding(.trailing, GitMetrics.Spacing.lg)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var lineStack: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                HStack(alignment: .firstTextBaseline, spacing: GitMetrics.Spacing.md) {
+                    Text(verbatim: "\(index + 1)")
+                        .foregroundStyle(style.textSecondary.opacity(0.7))
+                        .frame(width: 36, alignment: .trailing)
+                    Text(verbatim: line.isEmpty ? " " : line)
+                        .foregroundStyle(style.textPrimary)
+                        .fixedSize()
+                }
+                .padding(.vertical, 1)
+            }
+        }
+        .font(style.monoBody)
+        .textSelection(.enabled)
+        .padding(.vertical, GitMetrics.Spacing.sm)
+        .padding(.trailing, GitMetrics.Spacing.lg)
     }
 }
 
@@ -131,6 +138,15 @@ struct CIWorkflowFileSheet: View {
     GitCIWorkflowFileView(file: CIWorkflowFile(path: ".github/workflows/ci.yml", ref: "8d95099c1a",
                                                content: .loaded("name: CI\non: push\njobs:\n  build:\n    runs-on: macos-15\n    steps:\n      - run: swift test\n")))
         .frame(width: 640, height: 420)
+        .gitPanel()
+        .padding()
+        .background(GitUIStyle.system.background)
+}
+
+#Preview("Short file, tall pane") {
+    GitCIWorkflowFileView(file: CIWorkflowFile(path: ".github/workflows/lint.yml", ref: "8d95099c1a",
+                                               content: .loaded("on: push\njobs:\n  lint:\n    runs-on: macos-15\n")))
+        .frame(width: 640, height: 900)
         .gitPanel()
         .padding()
         .background(GitUIStyle.system.background)
