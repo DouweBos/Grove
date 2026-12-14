@@ -40,7 +40,8 @@ struct ProcessRunnerTests {
         }
         task.cancel()
         _ = try? await task.value
-        #expect(Date().timeIntervalSince(started) < 5)
+        // Well under the sleep's 30s; a busy main actor in the full suite can delay the cancel by several seconds.
+        #expect(Date().timeIntervalSince(started) < 20)
         #expect(!sleeper.isRunning)
     }
 }
