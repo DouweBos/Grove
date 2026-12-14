@@ -76,7 +76,34 @@ struct CIViewTests {
         #expect(GitCIWorkflowFileView.lines("a\nb\n") == ["a", "b"] && GitCIWorkflowFileView.lines("") == [""])
     }
 
-    @Test func theDispatchSheetOnlyOffersNotifyingWhenRunsCanBeWatched() {
+    @Test func aShortWorkflowFileStartsAtTheTopOfATallPane() throws {
+        var style = GitUIStyle.system
+        style.surface = .white
+        style.textPrimary = .black
+        style.textSecondary = .black
+        style.accent = .black
+        let file = CIWorkflowFile(path: "lint.yml", ref: "abc", content: .loaded("on: push\njobs:\n  lint:\n"))
+        let host = NSHostingView(rootView: GitCIWorkflowFileView(file: file).gitUIStyle(style).background(Color.white)
+            .environment(\.colorScheme, .light))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+
+        // Rows of ink, top-down, below the 40pt header and its divider.
+        let scale = CGFloat(bitmap.pixelsHigh) / host.bounds.height
+        let inked = (Int(44 * scale)..<bitmap.pixelsHigh).filter { y in
+            stride(from: 0, to: bitmap.pixelsWide, by: 2).contains { x in
+                (bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB)?.brightnessComponent ?? 1) < 0.5
+            }
+        }
+        let first = CGFloat(try #require(inked.first)) / scale
+        let last = CGFloat(try #require(inked.last)) / scale
+        #expect(first < 70 && last < 140, "The lines sit under the header, not in the middle of the pane")
+    }
+
+        @Test func theDispatchSheetOnlyOffersNotifyingWhenRunsCanBeWatched() {
         let repo = MockGitRepository()
         let refs = RepositoryRefs(repository: repo)
         let plain = DispatchWorkflowViewModel(repository: repo, refs: refs, notifiesWhenFinished: true)
