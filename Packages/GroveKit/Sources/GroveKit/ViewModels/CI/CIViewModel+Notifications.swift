@@ -32,6 +32,6 @@ extension CIViewModel {
             }
         }
         guard let run = runs.first(where: { $0.id == runID }) else { return }
-        await select(run)
+        await select(run, source: .revealed)
     }
 }

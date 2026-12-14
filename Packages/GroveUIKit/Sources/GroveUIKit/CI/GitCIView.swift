@@ -34,6 +34,8 @@ public struct GitCIView: View {
 }
 
 private struct CIContent: View {
+    @Environment(\.gitStyle) private var style
+    @Environment(\.gitHost) private var uiHost
     @Environment(\.ciHost) private var host
     @Environment(CIViewModel.self) private var viewModel
 
@@ -60,6 +62,11 @@ private struct CIContent: View {
         } message: { pending in
             Text(message(pending))
         }
+        .sheet(item: Binding(get: { viewModel.detail.workflowFile }, set: { if $0 == nil { viewModel.detail.hideWorkflowFile() } })) { file in
+            CIWorkflowFileSheet(file: file, onRetry: { retryWorkflowFile(file) }, onClose: { viewModel.detail.hideWorkflowFile() })
+                .gitUIStyle(style)
+                .gitUIHost(uiHost)
+        }
         .alert("Action Failed", isPresented: Binding(get: { viewModel.actionError != nil },
                                                     set: { if !$0 { viewModel.clearActionError() } })) {
             Button("OK") { viewModel.clearActionError() }
@@ -76,6 +83,10 @@ private struct CIContent: View {
         } else {
             CIUnavailableView(failure: failure, isLoading: viewModel.isLoading) { _ = retry() }
         }
+    }
+
+    private func retryWorkflowFile(_ file: CIWorkflowFile) {
+        Task { await viewModel.detail.showWorkflowFile(path: file.path, ref: file.ref) }
     }
 
     private var dialogTitle: String {
@@ -156,6 +167,11 @@ private struct CIRunListPanel: View {
                     }
                     .contextMenu {
                         Button("Open on \(viewModel.serviceName)", systemImage: "safari") { CIOpenRunAction(host: host, openURL: openURL)(run) }
+                        if !run.workflowPath.isEmpty {
+                            Button("View Workflow File", systemImage: "doc.text") {
+                                CIOpenWorkflowFileAction(host: host, detail: viewModel.detail)(run)
+                            }
+                        }
                         CIRunActions(run: run)
                         Divider()
                         Button("Copy SHA", systemImage: "doc.on.doc") { uiHost.copy(run.headSHA) }

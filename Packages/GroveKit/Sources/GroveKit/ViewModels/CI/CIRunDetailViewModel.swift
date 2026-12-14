@@ -25,6 +25,14 @@ public final class CIRunDetailViewModel {
     public private(set) var jobsError: String?
     /// The job whose steps and log are shown; nil shows the run's summary.
     public private(set) var selectedJobID: Int?
+    /// Why the shown job, or the summary, is shown; nil before anything was picked.
+    public private(set) var jobSelectionSource: CISelectionSource?
+    /// Each change of the shown job (nil for the summary) and why; a user's pick reports even when it picks what's shown.
+    @ObservationIgnored public var onSelectJob: ((_ job: CIJob?, _ source: CISelectionSource) -> Void)?
+    /// The workflow file shown over the tab, from `showWorkflowFile(of:)`.
+    public internal(set) var workflowFile: CIWorkflowFile?
+    /// Workflow files by path and commit, as read for the graph or to show.
+    @ObservationIgnored var workflowFileCache: [String: String] = [:]
     public private(set) var artifacts: [CIArtifact] = []
     public private(set) var artifactsError: String?
     public private(set) var downloads: [Int: Download] = [:]
@@ -101,7 +109,7 @@ public final class CIRunDetailViewModel {
             artifacts = cached?.artifacts ?? []
             if cached?.jobs == nil {
                 jobs = []
-                selectedJobID = nil
+                setSelectedJob(nil, .automatic)
                 await log.show(nil)
             }
         }
@@ -134,7 +142,9 @@ public final class CIRunDetailViewModel {
         loadingGraphSource = source
         defer { if loadingGraphSource == source { loadingGraphSource = nil } }
         do {
-            let definitions = WorkflowJobsParser.parse(try await repository.ciWorkflowFile(path: run.workflowPath, ref: run.headSHA))
+            let text = try await repository.ciWorkflowFile(path: run.workflowPath, ref: run.headSHA)
+            workflowFileCache[source] = text
+            let definitions = WorkflowJobsParser.parse(text)
             definitionCache[source] = definitions
             guard graphSource == source else { return }
             graphDefinitions = (source, definitions)
@@ -183,7 +193,7 @@ public final class CIRunDetailViewModel {
         run = nil
         jobs = []
         artifacts = []
-        selectedJobID = nil
+        setSelectedJob(nil, .automatic)
         jobsError = nil
         artifactsError = nil
         graphError = nil
@@ -233,7 +243,7 @@ public final class CIRunDetailViewModel {
     /// Keeps the selected job when it's still there; otherwise back to the graph.
     private func apply(_ loaded: [CIJob]) async {
         if loaded != jobs { jobs = loaded }
-        if selectedJob == nil { selectedJobID = nil }
+        if selectedJob == nil { setSelectedJob(nil, .automatic) }
         async let logRead: Void = log.show(selectedJob)
         async let annotationsRead: Void = loadAnnotations(for: loaded)
         _ = await (logRead, annotationsRead)
@@ -258,14 +268,22 @@ public final class CIRunDetailViewModel {
 
     // MARK: - Selection
 
-    public func selectJob(_ job: CIJob) async {
-        selectedJobID = job.id
+    public func selectJob(_ job: CIJob, source: CISelectionSource = .user) async {
+        setSelectedJob(job.id, source)
         await log.show(job)
     }
 
-    public func showSummary() async {
-        selectedJobID = nil
+    public func showSummary(source: CISelectionSource = .user) async {
+        setSelectedJob(nil, source)
         await log.show(nil)
+    }
+
+    /// Reports only changes the tab made itself; whatever the user picks is reported, so a pick is never mistaken for none.
+    private func setSelectedJob(_ id: Int?, _ source: CISelectionSource) {
+        guard id != selectedJobID || source != .automatic else { return }
+        selectedJobID = id
+        jobSelectionSource = source
+        onSelectJob?(jobs.first { $0.id == id }, source)
     }
 
     // MARK: - Artifacts

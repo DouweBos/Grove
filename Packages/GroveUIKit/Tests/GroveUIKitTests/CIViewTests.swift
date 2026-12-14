@@ -56,6 +56,26 @@ struct CIViewTests {
         }
     }
 
+    @Test func aWorkflowFileOpensInTheHostOrTheKit() async throws {
+        let repo = MockGitRepository()
+        let detail = CIRunDetailViewModel(repository: repo)
+        let run = MockData.ciRuns[3]
+        var opened: [String] = []
+        var host = GitCIHost()
+        host.openWorkflowFile = { opened.append("\($0)@\($1)") }
+
+        CIOpenWorkflowFileAction(host: host, detail: detail)(run)
+        #expect(opened == ["\(run.workflowPath)@\(run.headSHA)"] && detail.workflowFile == nil)
+
+        await detail.showWorkflowFile(of: run)
+        let file = try #require(detail.workflowFile)
+        for content in [file.content, .loading, .failed("Not Found")] {
+            let view = GitCIWorkflowFileView(file: CIWorkflowFile(path: file.path, ref: file.ref, content: content)) {}
+            #expect(NSHostingController(rootView: view).sizeThatFits(in: NSSize(width: 640, height: 400)).height > 0)
+        }
+        #expect(GitCIWorkflowFileView.lines("a\nb\n") == ["a", "b"] && GitCIWorkflowFileView.lines("") == [""])
+    }
+
     @Test func theDispatchSheetOnlyOffersNotifyingWhenRunsCanBeWatched() {
         let repo = MockGitRepository()
         let refs = RepositoryRefs(repository: repo)
