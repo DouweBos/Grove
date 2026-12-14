@@ -18,6 +18,8 @@ public struct GitCIHost {
     public var revealFile: ((URL) -> Void)?
     /// Opens a run on the host's website; nil uses the environment's `openURL`.
     public var openURL: ((URL) -> Void)?
+    /// Shows a run's workflow file at the commit it ran on, e.g. in the app's own viewer; nil shows the kit's sheet.
+    public var openWorkflowFile: ((_ path: String, _ ref: String) -> Void)?
     /// Log wrapping, kept by the app so it matches its diffs; nil keeps it for the view's life.
     public var diffOptions: GitDiffOptions?
     /// The app's view for runs that can't be read, e.g. with a way to add an account; nil shows the kit's.
@@ -43,6 +45,18 @@ public struct GitCIHost {
 
 extension EnvironmentValues {
     @Entry var ciHost = GitCIHost()
+}
+
+/// Shows a run's workflow file through the host, else in the kit's sheet.
+struct CIOpenWorkflowFileAction {
+    let host: GitCIHost
+    let detail: CIRunDetailViewModel
+
+    func callAsFunction(_ run: CIRun) {
+        guard !run.workflowPath.isEmpty else { return }
+        if let open = host.openWorkflowFile { return open(run.workflowPath, run.headSHA) }
+        Task { await detail.showWorkflowFile(of: run) }
+    }
 }
 
 /// Opens a run's page through the host, else the environment's `openURL`.

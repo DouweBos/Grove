@@ -31,6 +31,10 @@ public final class CIViewModel {
     /// The service the repository's remote points at, for labels like "Open on GitHub".
     public private(set) var service: HostingServiceKind?
     public private(set) var selectedRunID: Int?
+    /// Why the selected run is selected; nil while nothing is.
+    public private(set) var runSelectionSource: CISelectionSource?
+    /// Each change of the selected run and why; a user's pick reports even when it picks the selected run.
+    @ObservationIgnored public var onSelectRun: ((_ run: CIRun, _ source: CISelectionSource) -> Void)?
     public private(set) var actionError: String?
     public private(set) var pendingOperation: PendingOperation?
     public private(set) var isPerforming = false
@@ -152,10 +156,10 @@ public final class CIViewModel {
         }
         if let awaited = awaitedDispatch,
            let started = runs.first(where: { $0.workflowID == awaited.workflowID && $0.event == "workflow_dispatch" && !awaited.known.contains($0.id) }) {
-            selectedRunID = started.id
+            setSelectedRun(started.id, .dispatched)
             awaitedDispatch = nil
         }
-        if selectedRun == nil { selectedRunID = runs.first?.id }
+        if selectedRun == nil { setSelectedRun(runs.first?.id, .automatic) }
         await detail.show(selectedRun)
     }
 
@@ -245,9 +249,17 @@ public final class CIViewModel {
 
     // MARK: - Selection and actions
 
-    public func select(_ run: CIRun) async {
-        selectedRunID = run.id
+    public func select(_ run: CIRun, source: CISelectionSource = .user) async {
+        setSelectedRun(run.id, source)
         await detail.show(run)
+    }
+
+    /// The tab's own choices report only when they change the run; any other source always reports.
+    private func setSelectedRun(_ id: Int?, _ source: CISelectionSource) {
+        guard id != selectedRunID || source != .automatic else { return }
+        selectedRunID = id
+        runSelectionSource = id == nil ? nil : source
+        if let run = selectedRun { onSelectRun?(run, source) }
     }
 
     public func clearActionError() {

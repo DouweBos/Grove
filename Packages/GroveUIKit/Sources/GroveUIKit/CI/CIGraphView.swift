@@ -9,6 +9,7 @@ import SwiftUI
 struct CIGraphView: View {
     @Environment(\.gitStyle) private var style
 
+    @Environment(\.ciHost) private var host
     @Environment(CIRunDetailViewModel.self) private var viewModel
     /// The pan where the current drag began; nil while not dragging.
     @State private var dragOrigin: CGSize?
@@ -82,8 +83,17 @@ struct CIGraphView: View {
 
     @ViewBuilder private var header: some View {
         if let run = viewModel.run {
-            CISummaryHeader(title: run.workflowPath.isEmpty ? run.workflowName : (run.workflowPath as NSString).lastPathComponent,
-                            subtitle: "on: \(run.event)")
+            HStack(alignment: .top) {
+                CISummaryHeader(title: run.workflowPath.isEmpty ? run.workflowName : (run.workflowPath as NSString).lastPathComponent,
+                                subtitle: "on: \(run.event)")
+                Spacer(minLength: GitMetrics.Spacing.sm)
+                if !run.workflowPath.isEmpty {
+                    Button { CIOpenWorkflowFileAction(host: host, detail: viewModel)(run) } label: { Image(systemName: "doc.text") }
+                        .buttonStyle(.borderless)
+                        .gitClickable()
+                        .help("View Workflow File")
+                }
+            }
         }
     }
 
