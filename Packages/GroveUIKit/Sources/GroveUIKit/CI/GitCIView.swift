@@ -34,8 +34,6 @@ public struct GitCIView: View {
 }
 
 private struct CIContent: View {
-    @Environment(\.gitStyle) private var style
-    @Environment(\.gitHost) private var uiHost
     @Environment(\.ciHost) private var host
     @Environment(CIViewModel.self) private var viewModel
 
@@ -44,7 +42,7 @@ private struct CIContent: View {
             CIRunListPanel()
                 .frame(width: 360)
             if let failure = viewModel.loadFailure, viewModel.runs.isEmpty {
-                unavailable(failure)
+                CIUnavailable(failure: failure)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .gitPanel()
             } else {
@@ -52,37 +50,84 @@ private struct CIContent: View {
                     .environment(viewModel.detail)
             }
         }
-        .confirmationDialog(dialogTitle, isPresented: Binding(get: { viewModel.pendingOperation != nil },
-                                                              set: { if !$0 { viewModel.cancelPendingOperation() } }),
-                            titleVisibility: .visible, presenting: viewModel.pendingOperation) { pending in
-            Button(confirmTitle(pending.operation), role: pending.operation == .cancel ? .destructive : nil) {
-                Task { await viewModel.confirm(pending) }
-            }
-            Button(pending.operation == .cancel ? "Keep Running" : "Cancel", role: .cancel) { viewModel.cancelPendingOperation() }
-        } message: { pending in
-            Text(message(pending))
-        }
-        .sheet(item: Binding(get: { viewModel.detail.workflowFile }, set: { if $0 == nil { viewModel.detail.hideWorkflowFile() } })) { file in
-            CIWorkflowFileSheet(file: file, onRetry: { retryWorkflowFile(file) }, onClose: { viewModel.detail.hideWorkflowFile() })
-                .gitUIStyle(style)
-                .gitUIHost(uiHost)
-        }
-        .alert("Action Failed", isPresented: Binding(get: { viewModel.actionError != nil },
-                                                    set: { if !$0 { viewModel.clearActionError() } })) {
-            Button("OK") { viewModel.clearActionError() }
-        } message: {
-            Text(viewModel.actionError ?? "")
-        }
+        .modifier(CIOperationPresentation())
+    }
+}
+
+/// One run on its own: its summary, job graph, jobs and the picked job's log, for an app that picks the
+/// run itself (e.g. from a pull request's checks) with `viewModel.reveal(runID:)`. Like `GitCIView`, it
+/// doesn't load or poll on its own: run `viewModel.pollWhileVisible()` in its `.task` to keep it current.
+public struct GitCIRunView: View {
+    private let viewModel: CIViewModel
+    private let host: GitCIHost
+
+    public init(viewModel: CIViewModel, host: GitCIHost = GitCIHost()) {
+        self.viewModel = viewModel
+        self.host = host
     }
 
-    @ViewBuilder
-    private func unavailable(_ failure: HostLoadFailure) -> some View {
+    public var body: some View {
+        Group {
+            if let failure = viewModel.loadFailure, viewModel.selectedRun == nil {
+                CIUnavailable(failure: failure)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .gitPanel()
+            } else {
+                CIRunDetailView()
+                    .environment(viewModel.detail)
+            }
+        }
+        .modifier(CIOperationPresentation())
+        .environment(viewModel)
+        .environment(\.ciHost, host)
+    }
+}
+
+/// Runs that can't be read: the host's view when it has one, else the kit's.
+private struct CIUnavailable: View {
+    @Environment(\.ciHost) private var host
+    @Environment(CIViewModel.self) private var viewModel
+    let failure: HostLoadFailure
+
+    var body: some View {
         let retry = { Task { await viewModel.refresh() } }
         if let custom = host.unavailable {
             custom(failure, viewModel.isLoading) { _ = retry() }
         } else {
             CIUnavailableView(failure: failure, isLoading: viewModel.isLoading) { _ = retry() }
         }
+    }
+}
+
+/// Re-run and cancel confirmations, the workflow file sheet and failed actions, for the tab and a run alone.
+private struct CIOperationPresentation: ViewModifier {
+    @Environment(\.gitStyle) private var style
+    @Environment(\.gitHost) private var uiHost
+    @Environment(CIViewModel.self) private var viewModel
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog(dialogTitle, isPresented: Binding(get: { viewModel.pendingOperation != nil },
+                                                                  set: { if !$0 { viewModel.cancelPendingOperation() } }),
+                                titleVisibility: .visible, presenting: viewModel.pendingOperation) { pending in
+                Button(confirmTitle(pending.operation), role: pending.operation == .cancel ? .destructive : nil) {
+                    Task { await viewModel.confirm(pending) }
+                }
+                Button(pending.operation == .cancel ? "Keep Running" : "Cancel", role: .cancel) { viewModel.cancelPendingOperation() }
+            } message: { pending in
+                Text(message(pending))
+            }
+            .sheet(item: Binding(get: { viewModel.detail.workflowFile }, set: { if $0 == nil { viewModel.detail.hideWorkflowFile() } })) { file in
+                CIWorkflowFileSheet(file: file, onRetry: { retryWorkflowFile(file) }, onClose: { viewModel.detail.hideWorkflowFile() })
+                    .gitUIStyle(style)
+                    .gitUIHost(uiHost)
+            }
+            .alert("Action Failed", isPresented: Binding(get: { viewModel.actionError != nil },
+                                                        set: { if !$0 { viewModel.clearActionError() } })) {
+                Button("OK") { viewModel.clearActionError() }
+            } message: {
+                Text(viewModel.actionError ?? "")
+            }
     }
 
     private func retryWorkflowFile(_ file: CIWorkflowFile) {
