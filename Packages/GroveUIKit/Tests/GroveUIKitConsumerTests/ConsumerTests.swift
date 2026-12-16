@@ -210,6 +210,18 @@ struct ConsumerTests {
             _ = NSHostingController(rootView: view.frame(width: 1000, height: 600)).sizeThatFits(in: NSSize(width: 1000, height: 600))
         }
         _ = NSHostingController(rootView: GitCommitRow(commit: MockData.commits[0])).sizeThatFits(in: NSSize(width: 400, height: 60))
+        let file = FileDiff(path: "src/app.ts", status: .modified, diff: nil, stats: DiffStats(additions: 3, deletions: 1))
+        let parts: [AnyView] = [
+            AnyView(GitCommitRow(commit: MockData.commits[0], avatarURL: nil) { GitStatusBadge(title: "Passing", symbol: "checkmark", tone: .positive) }),
+            AnyView(GitChangedFileRow(file: file) { Image(systemName: "doc") } accessory: { Image(systemName: "eye") }),
+            AnyView(GitChangedFileRow(file: file)),
+            AnyView(GitFileStatusBadge(status: .renamed)),
+            AnyView(GitDiffStatsLabel(stats: file.stats)),
+            AnyView(GitDiffStatsBar(stats: file.stats, width: 44)),
+        ]
+        for part in parts {
+            _ = NSHostingController(rootView: part).sizeThatFits(in: NSSize(width: 400, height: 60))
+        }
         let table: GitCommitTableView.Type = GitCommitTableView.self
         #expect(table is NSTableView.Type)
         await history.loadInitial()

@@ -25,13 +25,15 @@ struct CommitAvatar: View {
     let name: String
     let email: String
     var size: CommitAvatarSize = .medium
+    /// The picture to show, ahead of the host's.
+    var url: URL?
     /// Fill for the initials; defaults to a lane colour taken from the email.
     var tint: Color?
 
     var body: some View {
         let side = size.points * style.fontScale
         Group {
-            if let url = host.avatarURL?(email, Int(side * 2)) {
+            if let url = url ?? host.avatarURL?(email, Int(side * 2)) {
                 AsyncImage(url: url) { phase in
                     if case .success(let image) = phase { image.resizable().scaledToFill() } else { initials(side) }
                 }

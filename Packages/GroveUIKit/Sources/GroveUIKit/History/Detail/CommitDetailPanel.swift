@@ -72,7 +72,7 @@ struct CommitDetailPanel: View {
         let allExpanded = viewModel.expandedPaths.count == diffs.count
         return HStack(spacing: GitMetrics.Spacing.sm) {
             GitSectionLabel(title: "\(diffs.count) changed file\(diffs.count == 1 ? "" : "s")").fixedSize()
-            DiffStatsLabel(stats: stats)
+            GitDiffStatsLabel(stats: stats)
             Spacer()
             HistoryDiffToggles(options: diffOptions.options)
             Button(allExpanded ? "Collapse All" : "Expand All") { viewModel.setAllFilesExpanded(!allExpanded) }

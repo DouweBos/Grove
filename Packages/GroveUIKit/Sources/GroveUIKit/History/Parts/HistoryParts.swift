@@ -21,11 +21,15 @@ struct VerifiedBadge: View {
 }
 
 /// "+12 −3" in mono caption with semantic colors.
-struct DiffStatsLabel: View {
+public struct GitDiffStatsLabel: View {
     @Environment(\.gitStyle) private var style
-    let stats: DiffStats
+    private let stats: DiffStats
 
-    var body: some View {
+    public init(stats: DiffStats) {
+        self.stats = stats
+    }
+
+    public var body: some View {
         HStack(spacing: GitMetrics.Spacing.xs) {
             Text("+\(stats.additions)").foregroundStyle(style.success)
             Text("\u{2212}\(stats.deletions)").foregroundStyle(style.danger)
@@ -36,13 +40,19 @@ struct DiffStatsLabel: View {
 }
 
 /// The additions/deletions ratio of a file as a short bar.
-struct DiffStatsBar: View {
+public struct GitDiffStatsBar: View {
     @Environment(\.gitStyle) private var style
-    let stats: DiffStats
-    var width: CGFloat = 44
-    var height: CGFloat = 6
+    private let stats: DiffStats
+    private let width: CGFloat
+    private let height: CGFloat
 
-    var body: some View {
+    public init(stats: DiffStats, width: CGFloat = 44, height: CGFloat = 6) {
+        self.stats = stats
+        self.width = width
+        self.height = height
+    }
+
+    public var body: some View {
         let total = CGFloat(stats.additions + stats.deletions)
         HStack(spacing: total > 0 && stats.additions > 0 && stats.deletions > 0 ? 1 : 0) {
             if total == 0 {
@@ -60,17 +70,37 @@ struct DiffStatsBar: View {
 }
 
 /// Single-letter file status (A / M / D / R …) on a tinted square.
-struct CommitFileStatusBadge: View {
+public struct GitFileStatusBadge: View {
     @Environment(\.gitStyle) private var style
-    let status: FileStatus
+    private let status: FileStatus
 
-    var body: some View {
+    public init(status: FileStatus) {
+        self.status = status
+    }
+
+    public var body: some View {
         Text(status == .unmodified ? "·" : status.rawValue)
             .font(style.font(10, .bold, .monospaced))
             .foregroundStyle(color)
             .frame(width: 17 * style.fontScale, height: 17 * style.fontScale)
             .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
-            .accessibilityLabel(String(describing: status))
+            .help(title)
+            .accessibilityLabel(title)
+    }
+
+    private var title: String {
+        switch status {
+        case .unmodified: "Unmodified"
+        case .modified: "Modified"
+        case .added: "Added"
+        case .deleted: "Deleted"
+        case .renamed: "Renamed"
+        case .copied: "Copied"
+        case .untracked: "Untracked"
+        case .ignored: "Ignored"
+        case .conflicted: "Conflicted"
+        case .typeChange: "Type changed"
+        }
     }
 
     private var color: Color {

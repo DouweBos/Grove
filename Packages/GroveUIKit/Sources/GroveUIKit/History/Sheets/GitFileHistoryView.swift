@@ -130,7 +130,7 @@ public struct GitFileHistoryView: View {
         if let commit = viewModel.selectedCommit {
             VStack(spacing: 0) {
                 GitPanelHeader(title: commit.summary, detail: commit.shortSHA) {
-                    if let diff = viewModel.fileDiff { DiffStatsLabel(stats: diff.stats) }
+                    if let diff = viewModel.fileDiff { GitDiffStatsLabel(stats: diff.stats) }
                     if !isImage { HistoryDiffToggles(options: diffOptions.options) }
                     if viewModel.onOpenBlame != nil {
                         iconButton("person.text.rectangle", "Open Blame at This Revision") { await viewModel.openBlame(commit) }

@@ -59,7 +59,7 @@ struct CommitTreeTab<Menu: View>: View {
                     .foregroundStyle(style.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: GitMetrics.Spacing.sm)
-                if let status { CommitFileStatusBadge(status: status) }
+                if let status { GitFileStatusBadge(status: status) }
             }
             .padding(.leading, (GitMetrics.Spacing.lg + CGFloat(row.depth) * 16 + (row.isDirectory ? 0 : 16)) * style.fontScale)
             .padding(.trailing, GitMetrics.Spacing.lg)
