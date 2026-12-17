@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- For other apps: GroveUIKit adds `GitCIRunView`, one run's detail on its own (summary, job graph, jobs and log, with re-run and cancel), for an app that picks the run itself.
+- For other apps: GroveUIKit makes its file status badge, line counts and counts bar public (`GitFileStatusBadge`, `GitDiffStatsLabel`, `GitDiffStatsBar`), adds `GitChangedFileRow` with slots for an app's file icon and its own marks, and lets `GitCommitRow` take an author picture and a trailing accessory.
+
 ## 0.12.0
 
 - The Actions tab shows a run's workflow file as it was at the run's commit, from the graph's header or a run's menu.
